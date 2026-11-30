@@ -40,10 +40,3 @@ cd languages\java
 
 In the class-wide repository, `languages/java/` and `frontend/` go in the agreed project structure, and `docs/` goes under `docs/group3/`.
 
-## Still to do before submitting
-
-* Fill in member names, matric numbers, dates and attendance (contract, plan, logbook).
-* Replace the placeholder dates in the Gantt chart with the semester's dates.
-* Re-run the CLI experiments on the faculty VM (OpenJDK 21) once access is granted, and test `MPLAB_SANDBOX=docker` there.
-* Align the API proposal with Group 1's final specification.
-* Take screenshots of the UI test cases for the logbook and report.
