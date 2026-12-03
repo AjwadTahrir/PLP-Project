@@ -5,9 +5,9 @@
 // the page is blank.
 
 export const EXTERNAL_PAGES = [
-  { id: "exercises", title: "Exercises", owner: "Groups 4 & 6", module: "../pages/exercises/index.js", enabled: false },
-  { id: "lecturer", title: "Lecturer", owner: "Groups 4, 5 & 6", module: "../pages/lecturer/index.js", enabled: false },
-  { id: "compare", title: "Compare", owner: "Group 9", module: "../pages/compare/index.js", enabled: false },
+  { id: "exercises", title: "Exercises", owner: "Groups 4 & 6", module: "../pages/exercises/index.js", enabled: true },
+  { id: "lecturer", title: "Lecturer", owner: "Groups 4, 5 & 6", module: "../pages/lecturer/index.js", enabled: true },
+  { id: "compare", title: "Compare", owner: "Group 9", module: "../pages/compare/index.js", enabled: true },
 ];
 
 /**
