@@ -1,20 +1,22 @@
-# Adding your group's page to MPLab
+# Pages in MPLab
 
-This folder is for pages built by other groups:
+| Page | Menu item | Frontend | Data from | Folder |
+|---|---|---|---|---|
+| Exercise list, solving an exercise, my results | Exercises | Group 3 (done) | Groups 4, 5, 6 | `pages/exercises/` |
+| Create exercises, test cases, view submissions, feedback | Lecturer | Group 3 (done) | Groups 4, 5, 6 | `pages/lecturer/` |
+| Run the same problem in several languages | Compare | Group 3 (done) | `/api/execute` only | `pages/compare/` |
 
-| Page | Menu item | Owner | Folder |
-|---|---|---|---|
-| Exercise list, solving an exercise, my results | Exercises | Groups 4 & 6 | `pages/exercises/` |
-| Create exercises, test cases, view submissions, feedback | Lecturer | Groups 4, 5 & 6 | `pages/lecturer/` |
-| Run the same problem in several languages | Compare | Group 9 | `pages/compare/` |
+**Groups 4, 5 and 6:** you don't need to build these pages. Please provide the endpoints in `docs/week6/exercise-pages-frontend.md` (exercises, submissions, re-running tests, feedback). Until they exist, the pages run on demo data stored in the browser. If you use different URLs, tell us, or change `ENDPOINTS` at the top of `pages/shared/data.js` in a pull request.
 
-We (Group 3) look after the menu, layout, colours, editor and API client, so you only need to write the content of your page.
+**Group 9:** the Compare page is there; you can add problems in `pages/compare/programs.js`.
+
+The rest of this file is for adding a **new** page.
 
 ## Steps
 
-1. Copy `pages/_template/` to your folder, e.g. `pages/exercises/`.
+1. Copy `pages/_template/` to a new folder, e.g. `pages/statistics/`.
 2. In `index.js`, change the heading, the endpoint (`api.get("/questions")`) and the table columns.
-3. Open `js/pages.js` and set `enabled: true` for your page. The menu label is set there too.
+3. Add your page to `js/pages.js` with `enabled: true`. The menu label is set there too.
 4. Run the site locally (see `frontend/README.md`) and open your page from the menu.
 5. Open a pull request and ask someone from Group 3 to review it.
 

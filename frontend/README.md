@@ -31,7 +31,9 @@ To use a different backend, add `?api=` to the address, for example `http://127.
 | Address | What it is |
 |---|---|
 | `#/playground` | Write, run and debug code in the ten languages |
-| `#/exercises`, `#/lecturer`, `#/compare` | Empty until Groups 4, 5, 6 and 9 add their pages (see `pages/README.md`) |
+| `#/exercises` | Students: pick an exercise, solve it, submit, see test results and feedback |
+| `#/lecturer` | Lecturers: create exercises and test cases, review submissions, give grades |
+| `#/compare` | Run the same problem in up to four languages side by side |
 | `#/api-check` | Not in the menu. Sends test programs to every language and checks the answers against our API proposal |
 | `#/ui-kit` | Not in the menu. Every shared component, for the groups building pages |
 
@@ -55,14 +57,15 @@ To use a different backend, add `?api=` to the address, for example `http://127.
 | `js/diagnostics.js` | Finds line numbers in compiler and runtime errors |
 | `js/dom.js` | `h()` helper for creating elements, and safe browser storage |
 | `js/views/` | The playground, API check and UI kit pages |
-| `pages/` | Where other groups put their pages (start from `pages/_template/`) |
+| `pages/` | The Exercises, Lecturer and Compare pages, plus `_template/` for any new page |
+| `pages/shared/data.js` | Where those pages get their data: Groups 4-6's backend, or demo data until it exists |
 | `vendor/codemirror-5.65.16/` | Local copy of the CodeMirror editor (MIT licence), so no internet is needed |
 | `deploy/nginx-mplab.conf` | Example nginx setup for the faculty VM |
 | `tools/mock_controller.py` | Stand-in for Group 2's controller, for local testing only |
 
 ## Adding a page (Groups 4, 5, 6, 9)
 
-See [pages/README.md](pages/README.md). In short: copy `pages/_template/` into your own folder, build your page with the components from `js/ui.js`, and set `enabled: true` for it in `js/pages.js`.
+The Exercises, Lecturer and Compare pages are already built (frontend only). Groups 4-6 only need to provide the endpoints listed in `docs/week6/exercise-pages-frontend.md`; until then the pages run on demo data. For a brand-new page, see [pages/README.md](pages/README.md).
 
 ## Rules for shared files
 
