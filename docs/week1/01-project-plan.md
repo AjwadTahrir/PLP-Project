@@ -34,7 +34,7 @@ Group 3 delivers two compulsory components (Brief §4):
 | Group leader / integration rep | [Member 1] | Weekly planning, logbook, represents Group 3 at the Project Integration Committee, merges PRs |
 | Java module lead | [Member 2] | `JavaExecutor`, process/sandbox handling, API conformance |
 | Java toolchain & testing | [Member 3] | VM installation, installation guide, test suite, cross-group tests |
-| Front-end lead | [Member 4] | App shell, router, editor component, design tokens |
+| Front-end lead | [Tiew Yi Xu] | App shell, router, editor component, design tokens |
 | Front-end developer / UX | [Member 5] | Playground view, output/diagnostics panels, accessibility, responsive layout |
 | Documentation & examples | [Member 6] | Java language investigation, concept examples, technical report drafts |
 

@@ -51,7 +51,7 @@ Updated weekly by the group leader with contributions from all members (Brief §
 | [Member 1] | Contract, plan, Gantt, committee meeting | commit/PR link |
 | [Member 2] | API proposal, module architecture | |
 | [Member 3] | Toolchain research | |
-| [Member 4] | UI architecture, wireframe | |
+| [Tiew Yi Xu] | UI architecture, wireframe | |
 | [Member 5] | UI requirements from the brief §5 | |
 | [Member 6] | Started Java language investigation | |
 
@@ -68,7 +68,7 @@ Updated weekly by the group leader with contributions from all members (Brief §
 |---|---|---|
 | Java investigation | [Member 6] | Task A summary |
 | Install JDK, CLI experiments, guide | [Member 3] | Installation guide + experiment log |
-| UI shell and editor prototype | [Member 4], [Member 5] | Running page |
+| UI shell and editor prototype | [Tiew Yi Xu], [Member 5] | Running page |
 
 ---
 
@@ -113,7 +113,7 @@ Updated weekly by the group leader with contributions from all members (Brief §
 | [Member 1] | Logbook, committee | |
 | [Member 2] | Prototype executor | |
 | [Member 3] | Installation, experiments, guide | |
-| [Member 4] | Shell, router, editor component | |
+| [Tiew Yi Xu] | Shell, router, editor component | |
 | [Member 5] | Styles, dark mode | |
 | [Member 6] | Investigation report | |
 
@@ -129,7 +129,7 @@ Updated weekly by the group leader with contributions from all members (Brief §
 | Task | Responsible | Deliverable |
 |---|---|---|
 | Java execution module + tests | [Member 2], [Member 3] | v0.3 |
-| Playground page | [Member 4], [Member 5] | v0.3 |
+| Playground page | [Tiew Yi Xu], [Member 5] | v0.3 |
 | Concept examples | [Member 6] | ≥ 5 programs |
 
 ---
@@ -175,7 +175,7 @@ Updated weekly by the group leader with contributions from all members (Brief §
 | [Member 1] | Reviews, logbook, integration | |
 | [Member 2] | Executor, API server | |
 | [Member 3] | Tests, CLI experiments in repo | |
-| [Member 4] | Editor, router, API client | |
+| [Tiew Yi Xu] | Editor, router, API client | |
 | [Member 5] | Playground UI, responsive fixes | |
 | [Member 6] | Examples + README | |
 
@@ -192,7 +192,7 @@ Updated weekly by the group leader with contributions from all members (Brief §
 
 | Task | Responsible | Deliverable |
 |---|---|---|
-| Integrate with execution controller | [Member 2], [Member 4] | Java runs through the shared backend |
+| Integrate with execution controller | [Member 2], [Tiew Yi Xu] | Java runs through the shared backend |
 | VM deployment test with Docker sandbox | [Member 3] | VM output in the installation guide |
 | Language module demonstration | All | Live demo |
-| Help other groups add their pages | [Member 4], [Member 5] | First external view merged |
+| Help other groups add their pages | [Tiew Yi Xu], [Member 5] | First external view merged |
