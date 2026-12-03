@@ -23,8 +23,8 @@ export function formatDate(iso) {
 export function demoBanner(onReset) {
   return h("div.demo-banner", { role: "note" },
     h("strong", "Demo data. "),
-    "The exercise and submission services (Groups 4–6) aren't connected yet, so everything here is saved " +
-    "in this browser only. Code is still really run by the execution API.",
+    "these are only dummy data until the real backend is developed, make sure to remove this ya for " +
+    "whichever group that is responsible",
     onReset ? button("Reset demo data", { variant: "ghost", onClick: onReset }) : null);
 }
 
