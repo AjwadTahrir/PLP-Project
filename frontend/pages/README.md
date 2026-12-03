@@ -1,0 +1,54 @@
+# Adding your group's page to MPLab
+
+This folder is for pages built by other groups:
+
+| Page | Menu item | Owner | Folder |
+|---|---|---|---|
+| Exercise list, solving an exercise, my results | Exercises | Groups 4 & 6 | `pages/exercises/` |
+| Create exercises, test cases, view submissions, feedback | Lecturer | Groups 4, 5 & 6 | `pages/lecturer/` |
+| Run the same problem in several languages | Compare | Group 9 | `pages/compare/` |
+
+We (Group 3) look after the menu, layout, colours, editor and API client, so you only need to write the content of your page.
+
+## Steps
+
+1. Copy `pages/_template/` to your folder, e.g. `pages/exercises/`.
+2. In `index.js`, change the heading, the endpoint (`api.get("/questions")`) and the table columns.
+3. Open `js/pages.js` and set `enabled: true` for your page. The menu label is set there too.
+4. Run the site locally (see `frontend/README.md`) and open your page from the menu.
+5. Open a pull request and ask someone from Group 3 to review it.
+
+If your page throws an error, the rest of the site still works. Your page will show a "crashed" message and the details end up in the browser console.
+
+## What your module must export
+
+```js
+export default {
+  render(container, params) {
+    // build the page inside `container`
+    // params = query string, e.g. #/exercises?id=3 -> params.get("id")
+    return () => { /* optional: clean up when the user leaves */ };
+  },
+};
+```
+
+## Things you can import
+
+| From | What | Use it for |
+|---|---|---|
+| `js/api.js` | `api.get / post / put / del(path, data)` | Calling your group's endpoints. Always resolves with `{ ok, http, data, error }`, never throws |
+| `js/api.js` | `execute({ language, source_code, stdin })` | Running code (same as the playground) |
+| `js/code-panel.js` | `createCodePanel(host, options)` | Editor + Run + optional Submit button for exercise pages |
+| `js/ui.js` | `pageHeader`, `card`, `table`, `button`, `badge`, `statusBadge`, `field`, `input`, `select`, `textarea`, `toast`, `confirmDialog`, `loading`, `emptyState`, `errorBox`, `formatMs` | Building the page so it matches the rest of MPLab |
+| `js/router.js` | `navigate(id, params)` | Going to another page, e.g. `navigate("exercises", { id: 3 })` |
+| `js/dom.js` | `h(tag, attrs, ...children)`, `store` | Creating elements; saving small settings in the browser |
+| `js/languages.js` | `LANGUAGES`, `languageById(id)` | The ten languages, with names and editor modes |
+
+To see all the components in action, open `#/ui-kit` in the browser (it's not in the menu).
+
+## Rules
+
+- Use the colour variables in `css/styles.css` (`var(--accent)`, `var(--surface)` ...) instead of fixed colours, so dark mode keeps working.
+- Put page-specific CSS in your own folder (`pages/exercises/exercises.css`) and load it from your page, instead of editing `styles.css`.
+- Use `textContent` (or `h()`), not `innerHTML`, for anything that comes from users or the server.
+- Don't change `js/api.js`, `js/router.js` or `css/styles.css` without a review from Group 3.
