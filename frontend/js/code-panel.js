@@ -85,6 +85,7 @@ export function createCodePanel(host, options = {}) {
     getCode: () => editor.getValue(),
     setCode: (code) => editor.setValue(code),
     getStdin: () => stdinBox.value,
+    setStdin: (text) => { stdinBox.value = text; },
     setLanguage(id) {
       lang = languageById(id);
       editor.setMode(lang.mode);
