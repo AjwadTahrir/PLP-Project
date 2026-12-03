@@ -1,6 +1,6 @@
 # Week 6: Hosting the exercise, lecturer and comparison pages
 
-**Group 3 · M4 (web interface lead)** · Gantt task: *Host lecturer/submission pages (Groups 4, 5, 6)* (W6, with M5)
+**Group 3 · Tiew Yi Xu (web interface lead)** · Gantt task: *Host lecturer/submission pages (Groups 4, 5, 6)* (W6, with M5)
 
 In Week 6 the brief adds the lecturer side of MPLab: creating exercises and test cases, submitting solutions, running them against the test cases and showing the results. Groups 4, 5 and 6 are building those features, and Group 9 is doing the language comparison. Since we own the shared interface, our part is to give them one place to plug their pages in, and some ready-made components so all the pages look and behave the same.
 

@@ -1,6 +1,6 @@
 # Week 5: All ten languages in the web interface, and getting it ready for the VM
 
-**Group 3 · M4 (web interface lead)** · Gantt task: *All 10 languages in the UI* (W5, with M5)
+**Group 3 · Tiew Yi Xu (web interface lead)** · Gantt task: *All 10 languages in the UI* (W5, with M5)
 
 The Week 5 goal in the brief is to integrate all ten languages and deploy to the faculty VM. On the web interface side that came down to two things: every language has to work properly in the editor, and the interface has to run on the VM without relying on anything outside it.
 

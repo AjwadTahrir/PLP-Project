@@ -1,6 +1,6 @@
 # Week 4: Connecting the web interface to the execution controller
 
-**Group 3 · M4 (web interface lead)** · Gantt tasks: *Connect UI to the execution controller* (W4) and *Integrate with execution controller (Group 2)* (W4–W5, with M2)
+**Group 3 · Tiew Yi Xu (web interface lead)** · Gantt tasks: *Connect UI to the execution controller* (W4) and *Integrate with execution controller (Group 2)* (W4–W5, with M2)
 
 ## What this week was about
 
