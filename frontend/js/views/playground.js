@@ -1,5 +1,5 @@
 // Playground view: language picker, code editor, stdin, run, output/errors/details.
-import { LANGUAGES, languageById, fileNameFor } from "../languages.js";
+import { PARADIGMS, languageById, fileNameFor } from "../languages.js";
 import { createEditor } from "../editor.js";
 import { parseDiagnostics } from "../diagnostics.js";
 import { execute, getLanguages, getExamples } from "../api.js";
@@ -28,8 +28,10 @@ export function renderPlayground(container, params) {
   let saveTimer = null;
 
   // ------------------------------------------------------------------ DOM
+  // grouped by paradigm, see PARADIGMS in languages.js
   const langSelect = h("select#lang-select", { "aria-label": "Programming language" },
-    LANGUAGES.map((l) => h("option", { value: l.id }, l.name)));
+    PARADIGMS.map((p) => h("optgroup", { label: p.name },
+      p.ids.map((id) => h("option", { value: id }, languageById(id).name)))));
   langSelect.value = lang.id;
 
   const exampleSelect = h("select#example-select", { "aria-label": "Load an example program", hidden: true });
