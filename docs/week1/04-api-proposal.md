@@ -125,3 +125,14 @@ Unknown extra fields must be ignored by clients, so groups can add fields withou
 2. Do test cases (Group 5) send many `stdin` values in one request (`"test_cases": [...]`) to avoid recompiling? This would cut Java run time a lot. We propose an optional batch field for Week 6.
 3. Line endings: we propose that all modules normalise `\r\n` to `\n` in `stdout`/`stderr`.
 4. Which sandbox will Faculty IT approve (Docker, nsjail, isolate)? The `Sandbox` interface lets us adapt.
+
+## 7. Addendum (Week 5): optional batch endpoint
+
+Question 2 above is now done in the Java module, as a separate optional endpoint so the main `/execute` format stays the same:
+
+```json
+POST /api/execute/batch
+{ "language": "java", "source_code": "...", "inputs": ["3 4\n", "10 -2\n"] }
+```
+
+The answer is a normal result for the compile step (`status` is `success` if it compiled, otherwise `compile_error` or `timeout`), plus `"results": [...]` with one normal execution result per input. A request can have up to 50 inputs. Modules that don't support it answer 404 or `unsupported_language`, and the caller then falls back to one `/execute` per input. Details and timings are in `docs/week4/java-module-controller-integration.md`.
