@@ -128,6 +128,18 @@ class Handler(BaseHTTPRequestHandler):
     # ---- POST ------------------------------------------------------------------------------
 
     def do_POST(self):
+        if self.path == "/api/execute/batch":
+            # Only the Java module has batch so far. For anything else we return 404 and the UI
+            # just falls back to one /api/execute call per test case.
+            raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            try:
+                lang = str(json.loads(raw or b"{}").get("language", "")).lower()
+            except json.JSONDecodeError:
+                lang = ""
+            if lang == "java":
+                return self.forward_to_java("POST", "/api/execute/batch", raw)
+            return self.send_json(404, {"message": "No batch endpoint for this language in the mock"})
+
         if self.path != "/api/execute":
             return self.send_json(404, {"message": "Unknown endpoint " + self.path})
 

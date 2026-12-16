@@ -115,6 +115,23 @@ export async function execute({ language, source_code, stdin }) {
   };
 }
 
+/**
+ * POST /execute/batch  ->  compile once, run once per input (for test cases).
+ * Returns { status, results: [...] }, or null if there's no batch endpoint for this language,
+ * in which case the caller just does one execute() per input.
+ */
+export async function executeBatch({ language, source_code, inputs }) {
+  const r = await request("/execute/batch", {
+    method: "POST",
+    body: JSON.stringify({ language, source_code, inputs }),
+  });
+  if (!r.ok || !r.body || !Array.isArray(r.body.results)) {
+    // compile errors still come back as a normal answer with an empty results list
+    return r.body && r.body.status === "compile_error" ? normalizeResult(r.body) : null;
+  }
+  return { ...r.body, results: r.body.results.map(normalizeResult) };
+}
+
 /** GET /languages  ->  [{ id, name, available, version }], or null if the endpoint is missing. */
 export async function getLanguages() {
   const r = await request("/languages", { method: "GET", timeoutMs: 8000 });
