@@ -62,6 +62,7 @@ public final class ApiServer {
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(4, config.maxConcurrent * 2));
         server.setExecutor(pool);
         server.createContext("/api/execute", this::handleExecute);
+        server.createContext("/api/execute/batch", this::handleBatch);
         server.createContext("/api/languages", this::handleLanguages);
         server.createContext("/api/health", this::handleHealth);
         server.createContext("/api/examples", this::handleExamples);
@@ -127,6 +128,64 @@ public final class ApiServer {
                     || result.status() == ExecutionStatus.UNSUPPORTED_LANGUAGE ? 400
                     : result.status() == ExecutionStatus.INTERNAL_ERROR ? 500 : 200;
             sendJson(ex, http, result.toJson());
+        } catch (RuntimeException e) {
+            sendJson(ex, 500, error(ExecutionStatus.INTERNAL_ERROR, "Unexpected server error: " + e));
+        }
+    }
+
+    /**
+     * POST /api/execute/batch  { "language": "java", "source_code": "...", "inputs": ["3 4", "10 -2"] }
+     * Compiles once, runs once per input. The answer format is described in JavaExecutor.executeBatch.
+     */
+    private void handleBatch(HttpExchange ex) throws IOException {
+        try {
+            if (preflight(ex)) {
+                return;
+            }
+            if (!"POST".equals(ex.getRequestMethod())) {
+                sendJson(ex, 405, error(ExecutionStatus.INVALID_REQUEST, "Use POST /api/execute/batch"));
+                return;
+            }
+            byte[] body = readBody(ex.getRequestBody());
+            if (body == null) {
+                sendJson(ex, 413, error(ExecutionStatus.INVALID_REQUEST, "Request body larger than " + MAX_BODY_BYTES + " bytes"));
+                return;
+            }
+            ExecutionRequest req;
+            List<String> inputs = new ArrayList<>();
+            try {
+                Object parsed = Json.parse(new String(body, StandardCharsets.UTF_8));
+                req = ExecutionRequest.fromJson(parsed);
+                Object raw = ((Map<?, ?>) parsed).get("inputs");
+                if (!(raw instanceof List)) {
+                    throw new IllegalArgumentException("Field 'inputs' must be a list of strings");
+                }
+                for (Object o : (List<?>) raw) {
+                    if (!(o instanceof String)) {
+                        throw new IllegalArgumentException("Every item in 'inputs' must be a string");
+                    }
+                    inputs.add((String) o);
+                }
+            } catch (IllegalArgumentException e) {
+                sendJson(ex, 400, error(ExecutionStatus.INVALID_REQUEST, e.getMessage()));
+                return;
+            }
+
+            String lang = req.language() == null ? "" : req.language().trim().toLowerCase();
+            Map<String, Object> answer;
+            if ("java".equals(lang)) {
+                long started = System.currentTimeMillis();
+                answer = java.executeBatch(req, inputs);
+                System.out.printf("%tT batch lang=java inputs=%d status=%s %dms%n", System.currentTimeMillis(),
+                        inputs.size(), answer.get("status"), System.currentTimeMillis() - started);
+            } else {
+                answer = new LinkedHashMap<>(unsupported(lang).toMap());
+                answer.put("results", List.of());
+            }
+            String status = String.valueOf(answer.get("status"));
+            int http = "invalid_request".equals(status) || "unsupported_language".equals(status) ? 400
+                    : "internal_error".equals(status) ? 500 : 200;
+            sendJson(ex, http, Json.write(answer));
         } catch (RuntimeException e) {
             sendJson(ex, 500, error(ExecutionStatus.INTERNAL_ERROR, "Unexpected server error: " + e));
         }

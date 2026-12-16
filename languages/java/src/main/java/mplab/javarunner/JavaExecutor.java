@@ -6,8 +6,11 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.stream.Stream;
 
@@ -86,6 +89,74 @@ public final class JavaExecutor implements LanguageExecutor {
         }
     }
 
+    /** Max number of inputs in one batch request (roughly one per test case). */
+    public static final int MAX_BATCH_INPUTS = 50;
+
+    /**
+     * Compiles once, then runs the program once for each input. Meant for test cases (Group 5),
+     * since recompiling for every single test costs about 0.3 s each time.
+     *
+     * <p>{@code status} in the answer is about the compile step ("success" if it compiled, otherwise
+     * the compile error or timeout). {@code results} has one normal execution result per input.
+     */
+    public Map<String, Object> executeBatch(ExecutionRequest req, List<String> inputs) {
+        Map<String, Object> answer = new LinkedHashMap<>();
+        List<Object> results = new ArrayList<>();
+        ExecutionResult invalid = validate(req);
+        if (invalid == null && (inputs == null || inputs.isEmpty())) {
+            invalid = ExecutionResult.of(ExecutionStatus.INVALID_REQUEST, "inputs must be a non-empty list");
+        } else if (invalid == null && inputs.size() > MAX_BATCH_INPUTS) {
+            invalid = ExecutionResult.of(ExecutionStatus.INVALID_REQUEST, "At most " + MAX_BATCH_INPUTS + " inputs per request");
+        } else if (invalid == null) {
+            for (String in : inputs) {
+                if (in != null && in.getBytes(StandardCharsets.UTF_8).length > config.maxStdinBytes) {
+                    invalid = ExecutionResult.of(ExecutionStatus.INVALID_REQUEST, "An input exceeds " + config.maxStdinBytes + " bytes");
+                    break;
+                }
+            }
+        }
+        if (invalid != null) {
+            answer.putAll(invalid.version(version()).toMap());
+            answer.put("results", results);
+            return answer;
+        }
+
+        boolean acquired = false;
+        Path dir = null;
+        try {
+            slots.acquire();
+            acquired = true;
+            dir = Files.createTempDirectory("mplab-java-");
+            if ("docker".equals(sandbox.name())) {
+                makeWorldWritable(dir);
+            }
+            Compiled compiled = compile(req.sourceCode(), dir);
+            if (compiled.error != null) {
+                answer.putAll(compiled.error.version(version()).toMap());
+            } else {
+                for (String in : inputs) {
+                    results.add(runOnce(dir, compiled, in == null ? "" : in).version(version()).toMap());
+                }
+                answer.putAll(ExecutionResult.of(ExecutionStatus.SUCCESS,
+                                "Compiled once, ran " + inputs.size() + " input" + (inputs.size() == 1 ? "" : "s"))
+                        .stage("run").compileTimeMs(compiled.compileMs).version(version()).toMap());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            answer.putAll(ExecutionResult.of(ExecutionStatus.INTERNAL_ERROR, "Execution interrupted").version(version()).toMap());
+        } catch (IOException e) {
+            answer.putAll(ExecutionResult.of(ExecutionStatus.INTERNAL_ERROR,
+                    "Could not start the Java toolchain: " + e.getMessage()).version(version()).toMap());
+        } finally {
+            if (acquired) {
+                slots.release();
+            }
+            deleteQuietly(dir);
+        }
+        answer.put("results", results);
+        return answer;
+    }
+
     private ExecutionResult validate(ExecutionRequest req) {
         if (req == null) {
             return ExecutionResult.of(ExecutionStatus.INVALID_REQUEST, "Missing request");
@@ -109,11 +180,26 @@ public final class JavaExecutor implements LanguageExecutor {
     }
 
     private ExecutionResult compileAndRun(ExecutionRequest req, Path dir) throws IOException, InterruptedException {
-        SourceAnalyzer.Analysis a = SourceAnalyzer.analyze(req.sourceCode());
-        String fileName = a.fileBaseName + ".java";
-        Files.writeString(dir.resolve(fileName), req.sourceCode(), StandardCharsets.UTF_8);
+        Compiled compiled = compile(req.sourceCode(), dir);
+        if (compiled.error != null) {
+            return compiled.error;
+        }
+        return runOnce(dir, compiled, req.stdin());
+    }
 
-        // ---- Stage 1: compile -------------------------------------------------------------------
+    /** What compile() gives back: the main class to run, or the error to return. */
+    private static final class Compiled {
+        String mainClass;
+        long compileMs;
+        ExecutionResult error;
+    }
+
+    // ---- Stage 1: compile -----------------------------------------------------------------------
+    private Compiled compile(String source, Path dir) throws IOException, InterruptedException {
+        SourceAnalyzer.Analysis a = SourceAnalyzer.analyze(source);
+        String fileName = a.fileBaseName + ".java";
+        Files.writeString(dir.resolve(fileName), source, StandardCharsets.UTF_8);
+
         List<String> javacArgs = List.of(
                 "-J-Xmx256m", "-J-Duser.language=en", "-J-Duser.country=US",
                 "-encoding", "UTF-8", "-Xmaxerrs", "50", "-d", ".", fileName);
@@ -121,32 +207,37 @@ public final class JavaExecutor implements LanguageExecutor {
                 sandbox.command("javac", javacArgs, dir, true, config.compileTimeLimitMs),
                 dir, "", config.compileTimeLimitMs + hostGraceMs(), config.maxOutputBytes);
 
+        Compiled result = new Compiled();
+        result.mainClass = a.mainClass;
+        result.compileMs = c.elapsedMs;
         if (c.timedOut || isSandboxTimeout(c)) {
-            return ExecutionResult.of(ExecutionStatus.TIMEOUT,
+            result.error = ExecutionResult.of(ExecutionStatus.TIMEOUT,
                             "Compilation exceeded " + config.compileTimeLimitMs + " ms")
                     .stage("compile").stderr(c.stderr).compileTimeMs(c.elapsedMs);
-        }
-        if (c.exitCode == null || c.exitCode != 0) {
+        } else if (c.exitCode == null || c.exitCode != 0) {
             String diagnostics = (c.stderr + c.stdout).trim();
-            return ExecutionResult.of(ExecutionStatus.COMPILE_ERROR, summariseCompileErrors(diagnostics))
+            result.error = ExecutionResult.of(ExecutionStatus.COMPILE_ERROR, summariseCompileErrors(diagnostics))
                     .stage("compile").stderr(diagnostics + "\n").exitCode(c.exitCode)
                     .compileTimeMs(c.elapsedMs).truncated(c.truncated);
         }
+        return result;
+    }
 
-        // ---- Stage 2: run -----------------------------------------------------------------------
+    // ---- Stage 2: run (batch calls this once per input after a single compile) -------------------
+    private ExecutionResult runOnce(Path dir, Compiled compiled, String stdin) throws IOException, InterruptedException {
         List<String> javaArgs = List.of(
                 "-Xmx" + config.memoryMb + "m", "-Xss8m",
                 "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-XX:-UsePerfData",
                 "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
                 "-Duser.language=en", "-Duser.country=US",
-                "-cp", ".", a.mainClass);
+                "-cp", ".", compiled.mainClass);
         ProcessRunner.Outcome r = ProcessRunner.run(
                 sandbox.command("java", javaArgs, dir, false, config.runTimeLimitMs),
-                dir, req.stdin(), config.runTimeLimitMs + hostGraceMs(), config.maxOutputBytes);
+                dir, stdin, config.runTimeLimitMs + hostGraceMs(), config.maxOutputBytes);
 
         ExecutionResult res = new ExecutionResult()
                 .stage("run").stdout(r.stdout).stderr(r.stderr).exitCode(r.exitCode)
-                .compileTimeMs(c.elapsedMs).executionTimeMs(r.elapsedMs).truncated(r.truncated);
+                .compileTimeMs(compiled.compileMs).executionTimeMs(r.elapsedMs).truncated(r.truncated);
 
         if (r.timedOut || isSandboxTimeout(r) || r.elapsedMs > config.runTimeLimitMs + 1000) {
             return res.status(ExecutionStatus.TIMEOUT).exitCode(null)

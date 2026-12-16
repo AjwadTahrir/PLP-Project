@@ -3,7 +3,7 @@
 // the normal /api/execute endpoint once per test, so the results are real wherever the language
 // module is real (Java today).
 import { store } from "../../js/dom.js";
-import { execute } from "../../js/api.js";
+import { execute, executeBatch } from "../../js/api.js";
 
 const EXERCISES_KEY = "demo.exercises";
 const SUBMISSIONS_KEY = "demo.submissions";
@@ -188,8 +188,18 @@ export function sameOutput(actual, expected) {
 export async function runTests(exercise, language, source_code, onProgress) {
   const results = [];
   const tests = exercise.test_cases || [];
-  for (const test of tests) {
-    const run = await execute({ language, source_code, stdin: test.input + "\n" });
+  if (tests.length === 0) return results;
+
+  // If the backend has a batch endpoint (our Java module does), compile once and run all the
+  // tests in one request. If not, fall back to running them one at a time.
+  const batch = await executeBatch({ language, source_code, inputs: tests.map((t) => t.input + "\n") });
+  const runs = batch && batch.results && batch.results.length === tests.length ? batch.results
+    : batch && batch.status === "compile_error" ? tests.map(() => batch)
+    : null;
+  if (runs && onProgress) onProgress(tests.length - 1, tests.length);
+
+  for (const [i, test] of tests.entries()) {
+    const run = runs ? runs[i] : await execute({ language, source_code, stdin: test.input + "\n" });
     results.push({
       test_case_id: test.id,
       hidden: !!test.hidden,

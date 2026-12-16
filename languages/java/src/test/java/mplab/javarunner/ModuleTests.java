@@ -139,6 +139,32 @@ public final class ModuleTests {
         test("unsupported language passed to java module", () ->
                 expect(executor.execute(new ExecutionRequest("python", "print(1)", "")), ExecutionStatus.UNSUPPORTED_LANGUAGE));
 
+        // --- batch: compile once, run many inputs (for test cases) -----------------------------
+        String sumProgram = "import java.util.Scanner;\npublic class Main { public static void main(String[] a) {"
+                + " Scanner in = new Scanner(System.in); System.out.println(in.nextInt() / in.nextInt()); } }";
+        test("batch: compiles once and runs every input", () -> {
+            Map<String, Object> b = executor.executeBatch(new ExecutionRequest("java", sumProgram, ""), List.of("8 2", "9 3", "100 10"));
+            check("success".equals(b.get("status")), "status=" + b.get("status"));
+            List<?> results = (List<?>) b.get("results");
+            check(results.size() == 3, "results=" + results.size());
+            check("4\n".equals(((Map<?, ?>) results.get(0)).get("stdout")) && "10\n".equals(((Map<?, ?>) results.get(2)).get("stdout")),
+                    "outputs=" + results);
+        });
+        test("batch: one crashing input doesn't stop the others", () -> {
+            Map<String, Object> b = executor.executeBatch(new ExecutionRequest("java", sumProgram, ""), List.of("1 0", "6 3"));
+            List<?> results = (List<?>) b.get("results");
+            check("runtime_error".equals(((Map<?, ?>) results.get(0)).get("status")), "first=" + results.get(0));
+            check("success".equals(((Map<?, ?>) results.get(1)).get("status")), "second=" + results.get(1));
+        });
+        test("batch: compile error returns no results", () -> {
+            Map<String, Object> b = executor.executeBatch(new ExecutionRequest("java", "public class Main { int x = }", ""), List.of("1", "2"));
+            check("compile_error".equals(b.get("status")) && ((List<?>) b.get("results")).isEmpty(), "got " + b.get("status"));
+        });
+        test("batch: empty input list is rejected", () -> {
+            Map<String, Object> b = executor.executeBatch(new ExecutionRequest("java", sumProgram, ""), List.of());
+            check("invalid_request".equals(b.get("status")), "got " + b.get("status"));
+        });
+
         // --- HTTP integration --------------------------------------------------------------------
         ApiServer server = new ApiServer("127.0.0.1", 0, null, config);
         server.start();
@@ -172,6 +198,18 @@ public final class ModuleTests {
             });
             test("http: GET /api/execute -> 405", () ->
                     check(get(http, base + "/api/execute").statusCode() == 405, "expected 405"));
+            test("http: POST /api/execute/batch java", () -> {
+                HttpResponse<String> res = post(http, base + "/api/execute/batch",
+                        "{\"language\":\"java\",\"source_code\":\"public class Main{public static void main(String[] a){System.out.print(new java.util.Scanner(System.in).nextLine().length());}}\",\"inputs\":[\"abc\",\"hello\"]}");
+                Map<?, ?> m = (Map<?, ?>) Json.parse(res.body());
+                List<?> results = (List<?>) m.get("results");
+                check(res.statusCode() == 200 && results.size() == 2, res.statusCode() + " " + res.body());
+                check("3".equals(((Map<?, ?>) results.get(0)).get("stdout")) && "5".equals(((Map<?, ?>) results.get(1)).get("stdout")), res.body());
+            });
+            test("http: batch with other language -> 400", () -> {
+                HttpResponse<String> res = post(http, base + "/api/execute/batch", "{\"language\":\"python\",\"source_code\":\"x\",\"inputs\":[\"1\"]}");
+                check(res.statusCode() == 400 && res.body().contains("\"unsupported_language\""), res.statusCode() + " " + res.body());
+            });
         } finally {
             server.stop();
         }

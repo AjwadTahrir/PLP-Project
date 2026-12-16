@@ -31,12 +31,13 @@ Group 3 delivers two compulsory components (Brief §4):
 
 | Role | Member | Responsibilities |
 |---|---|---|
-| Group leader / integration rep | [Member 1] | Weekly planning, logbook, represents Group 3 at the Project Integration Committee, merges PRs |
-| Java module lead | [Member 2] | `JavaExecutor`, process/sandbox handling, API conformance |
-| Java toolchain & testing | [Member 3] | VM installation, installation guide, test suite, cross-group tests |
-| Front-end lead | [Tiew Yi Xu] | App shell, router, editor component, design tokens |
-| Front-end developer / UX | [Member 5] | Playground view, output/diagnostics panels, accessibility, responsive layout |
-| Documentation & examples | [Member 6] | Java language investigation, concept examples, technical report drafts |
+| M1 · Group leader · Task D | [Member 1] | Weekly planning, logbook, Gantt chart, Integration Committee, merges PRs; Java concept examples and their demo; reports |
+| M2 · Java execution engine · Task C | [Member 2] | `JavaExecutor`, process control, sandbox, API types, batch execution; API proposal; integration with Group 2's controller |
+| M3 · Java API server & testing · Tasks B, E | [Member 3] | HTTP server, JSON, test suite, build scripts; VM installation and deployment; cross-group integration tests |
+| M4 · Web interface lead | Tiew Yi Xu | Page shell, design tokens, router, API client; UI-controller connection; Exercises, Lecturer and Compare pages; architecture |
+| M5 · Code editor & playground · Tasks A, B | [Member 5] | Editor component, playground page, error-line parser, language list; Java investigation; CLI experiments |
+
+There are five of us. The Week 1 draft of this plan had six roles, so the documentation role got split between M1 and M5.
 
 Everyone writes code, reviews at least one PR a week, and records their contributions in the logbook.
 
@@ -47,9 +48,9 @@ Everyone writes code, reviews at least one PR a week, and records their contribu
 | 1 | Requirements, architecture, repo, API agreement | This plan, group contract, Gantt chart, architecture, API proposal to Group 1, UI wireframe | Done |
 | 2 | Toolchain installation & CLI experiments | Java language investigation, OpenJDK installation guide, CLI experiment log | Done |
 | 3 | Initial module implementation | Java module v0.3 + tests; shared web UI v0.3 (editor, run, output, theme, view registry) | Done |
-| 4 | Module testing, first integration with website | Plug Java module into Group 2's controller; UI calls the controller; demo | Planned |
-| 5 | All 10 languages integrated, deploy to VM | UI shows all languages; Docker/approved sandbox enabled on VM | Planned |
-| 6 | Lecturer assessment workflow | Host Groups 4/5/6 pages in the shell; shared form/table components | Planned |
+| 4 | Module testing, first integration with website | Plug Java module into Group 2's controller; UI calls the controller; demo | Done on our side (tested through a mock controller); waiting for Group 2's real controller |
+| 5 | All 10 languages integrated, deploy to VM | UI shows all languages; Docker/approved sandbox enabled on VM | UI part done. The VM deployment kit is ready but hasn't been run (no VM access yet), and the Docker sandbox isn't tested yet |
+| 6 | Lecturer assessment workflow | Host Groups 4/5/6 pages in the shell; shared form/table components | Done: Exercises, Lecturer and Compare pages (frontend only, on demo data until Groups 4–6's backend exists), plus batch execution for test cases |
 | 7 | Cross-group testing, security, refinement | Test report, accessibility pass, error-display work with Group 8 | Planned |
 | 8 | Final deployment & demo | Group Technical Report, demo, presentation | Planned |
 
