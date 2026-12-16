@@ -1,0 +1,39 @@
+# systemd service for the MPLab Java module on the faculty VM.
+# install-on-vm.sh copies it into place. Not tried on the VM yet, still waiting for access.
+#
+#   sudo systemctl status mplab-java
+#   sudo journalctl -u mplab-java -f        (live log)
+
+[Unit]
+Description=MPLab Java language module (Group 3)
+After=network-online.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+User=mplab
+Group=mplab
+WorkingDirectory=/opt/mplab/languages/java
+
+# Each submitted program runs in its own throwaway container (no network, limited memory/CPU).
+Environment=MPLAB_SANDBOX=docker
+Environment=MPLAB_DOCKER_IMAGE=eclipse-temurin:21-jdk
+Environment=MPLAB_JAVA_TIME_LIMIT_MS=5000
+Environment=MPLAB_JAVA_MEMORY_MB=256
+Environment=MPLAB_MAX_CONCURRENT=4
+
+# Localhost only. Group 2's controller talks to it, browsers never call it directly.
+ExecStart=/usr/bin/java -Xmx256m -cp build/classes mplab.javarunner.ApiServer --host 127.0.0.1 --port 8083 --examples examples
+Restart=on-failure
+RestartSec=3
+
+# Limit for the server itself. Student programs have their own limits inside Docker.
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+# /tmp has to stay shared, the temp folders with student code get mounted into the containers.
+PrivateTmp=false
+
+[Install]
+WantedBy=multi-user.target
