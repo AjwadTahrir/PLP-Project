@@ -54,8 +54,6 @@ const log = (s) => process.stdout.write(s + "\n");
 log(`MPLab integration test against ${API}\n`);
 
 // ---- endpoints -----------------------------------------------------------------------------------
-const health = await call("GET", "/health");
-endpointRows.push(["GET /health", health.http === 200, `HTTP ${health.http || "no answer"}`]);
 const langs = await call("GET", "/languages");
 const list = Array.isArray(langs.json) ? langs.json : langs.json?.languages;
 endpointRows.push(["GET /languages", Array.isArray(list), Array.isArray(list) ? `${list.length} languages` : `HTTP ${langs.http}`]);

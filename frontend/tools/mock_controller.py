@@ -72,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def java_is_up(self):
         try:
-            with urllib.request.urlopen(self.java_url + "/api/health", timeout=2):
+            with urllib.request.urlopen(self.java_url + "/api/languages", timeout=2):
                 return True
         except (urllib.error.URLError, OSError):
             return False

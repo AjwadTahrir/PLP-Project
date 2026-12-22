@@ -21,15 +21,17 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * HTTP adapter for the Java module, built only on the JDK's {@code com.sun.net.httpserver}.
+ * Local-development HTTP adapter for the Java module, built only on the JDK's
+ * {@code com.sun.net.httpserver}.
+ *
+ * <p><strong>Development only — do NOT run on the faculty VM.</strong> In production, the Group 2
+ * execution controller invokes {@code languages/java/execute} directly per {@code API_SPEC.md} §7.
  *
  * <p>Endpoints:
  * <ul>
  *   <li>{@code POST /api/execute} — shared execution API (Java handled here; the other nine languages
- *       answer {@code unsupported_language} until their modules are wired in by the execution
- *       controller of Group 2);</li>
- *   <li>{@code GET /api/languages} — language catalogue used by the web interface;</li>
- *   <li>{@code GET /api/health} — liveness / version probe;</li>
+ *       answer {@code unsupported_language});</li>
+ *   <li>{@code GET /api/languages} — language list in {@code API_SPEC.md} §6 format;</li>
  *   <li>{@code GET /*} — serves the shared web interface (frontend/) for local development.</li>
  * </ul>
  */
@@ -64,7 +66,6 @@ public final class ApiServer {
         server.createContext("/api/execute", this::handleExecute);
         server.createContext("/api/execute/batch", this::handleBatch);
         server.createContext("/api/languages", this::handleLanguages);
-        server.createContext("/api/health", this::handleHealth);
         server.createContext("/api/examples", this::handleExamples);
         server.createContext("/", this::handleStatic);
     }
@@ -100,19 +101,19 @@ public final class ApiServer {
                 return;
             }
             if (!"POST".equals(ex.getRequestMethod())) {
-                sendJson(ex, 405, error(ExecutionStatus.INVALID_REQUEST, "Use POST /api/execute"));
+                sendJson(ex, 405, error(ExecutionStatus.INTERNAL_ERROR, "Use POST /api/execute"));
                 return;
             }
             byte[] body = readBody(ex.getRequestBody());
             if (body == null) {
-                sendJson(ex, 413, error(ExecutionStatus.INVALID_REQUEST, "Request body larger than " + MAX_BODY_BYTES + " bytes"));
+                sendJson(ex, 413, error(ExecutionStatus.INTERNAL_ERROR, "Request body larger than " + MAX_BODY_BYTES + " bytes"));
                 return;
             }
             ExecutionRequest req;
             try {
                 req = ExecutionRequest.fromJson(Json.parse(new String(body, StandardCharsets.UTF_8)));
             } catch (IllegalArgumentException e) {
-                sendJson(ex, 400, error(ExecutionStatus.INVALID_REQUEST, e.getMessage()));
+                sendJson(ex, 400, error(ExecutionStatus.INTERNAL_ERROR, e.getMessage()));
                 return;
             }
             String lang = req.language() == null ? "" : req.language().trim().toLowerCase();
@@ -124,8 +125,7 @@ public final class ApiServer {
                 result = unsupported(lang);
             }
             log(ex, lang, result, System.currentTimeMillis() - started);
-            int http = result.status() == ExecutionStatus.INVALID_REQUEST
-                    || result.status() == ExecutionStatus.UNSUPPORTED_LANGUAGE ? 400
+            int http = result.status() == ExecutionStatus.UNSUPPORTED_LANGUAGE ? 400
                     : result.status() == ExecutionStatus.INTERNAL_ERROR ? 500 : 200;
             sendJson(ex, http, result.toJson());
         } catch (RuntimeException e) {
@@ -143,12 +143,12 @@ public final class ApiServer {
                 return;
             }
             if (!"POST".equals(ex.getRequestMethod())) {
-                sendJson(ex, 405, error(ExecutionStatus.INVALID_REQUEST, "Use POST /api/execute/batch"));
+                sendJson(ex, 405, error(ExecutionStatus.INTERNAL_ERROR, "Use POST /api/execute/batch"));
                 return;
             }
             byte[] body = readBody(ex.getRequestBody());
             if (body == null) {
-                sendJson(ex, 413, error(ExecutionStatus.INVALID_REQUEST, "Request body larger than " + MAX_BODY_BYTES + " bytes"));
+                sendJson(ex, 413, error(ExecutionStatus.INTERNAL_ERROR, "Request body larger than " + MAX_BODY_BYTES + " bytes"));
                 return;
             }
             ExecutionRequest req;
@@ -166,8 +166,11 @@ public final class ApiServer {
                     }
                     inputs.add((String) o);
                 }
+                if (inputs.isEmpty() || inputs.size() > JavaExecutor.MAX_BATCH_INPUTS) {
+                    throw new IllegalArgumentException("Field 'inputs' must have 1 to " + JavaExecutor.MAX_BATCH_INPUTS + " items");
+                }
             } catch (IllegalArgumentException e) {
-                sendJson(ex, 400, error(ExecutionStatus.INVALID_REQUEST, e.getMessage()));
+                sendJson(ex, 400, error(ExecutionStatus.INTERNAL_ERROR, e.getMessage()));
                 return;
             }
 
@@ -183,7 +186,7 @@ public final class ApiServer {
                 answer.put("results", List.of());
             }
             String status = String.valueOf(answer.get("status"));
-            int http = "invalid_request".equals(status) || "unsupported_language".equals(status) ? 400
+            int http = "unsupported_language".equals(status) ? 400
                     : "internal_error".equals(status) ? 500 : 200;
             sendJson(ex, http, Json.write(answer));
         } catch (RuntimeException e) {
@@ -204,6 +207,7 @@ public final class ApiServer {
                 .language(lang.isEmpty() ? null : lang);
     }
 
+    /** GET /api/languages in API_SPEC.md v1.1 Section 6 format: [{value, name, available}]. */
     private void handleLanguages(HttpExchange ex) throws IOException {
         if (preflight(ex)) {
             return;
@@ -211,28 +215,12 @@ public final class ApiServer {
         List<Object> list = new ArrayList<>();
         for (String[] l : LANGUAGES) {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", l[0]);
+            m.put("value", l[0]);
             m.put("name", l[1]);
-            m.put("toolchain", l[2]);
-            m.put("group", Integer.parseInt(l[3]));
-            boolean available = "java".equals(l[0]);
-            m.put("available", available);
-            m.put("version", available ? java.version() : null);
+            m.put("available", "java".equals(l[0]));
             list.add(m);
         }
-        sendJson(ex, 200, Json.write(Map.of("languages", list)));
-    }
-
-    private void handleHealth(HttpExchange ex) throws IOException {
-        if (preflight(ex)) {
-            return;
-        }
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("status", "ok");
-        m.put("module", "java");
-        m.put("version", java.version());
-        m.put("sandbox", java.sandboxName());
-        sendJson(ex, 200, Json.write(m));
+        sendJson(ex, 200, Json.write(list));
     }
 
     /**
@@ -318,7 +306,12 @@ public final class ApiServer {
     }
 
     private static String error(ExecutionStatus status, String message) {
-        return ExecutionResult.of(status, message).language(null).toJson();
+        return ExecutionResult.of(status, message)
+                .stderr(message == null ? "" : message + "\n")
+                .exitCode(null)
+                .executionTimeMs(null)
+                .language(null)
+                .toJson();
     }
 
     private static void sendJson(HttpExchange ex, int code, String json) throws IOException {
@@ -379,6 +372,12 @@ public final class ApiServer {
             }
         }
         ExecutorConfig config = ExecutorConfig.fromEnvironment();
+        boolean loopback = "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host) || "::1".equals(host);
+        if (!loopback && "local".equalsIgnoreCase(config.sandbox)) {
+            System.err.println("Refusing to bind ApiServer to non-loopback host '" + host
+                    + "' with MPLAB_SANDBOX=local. ApiServer is for local development only.");
+            System.exit(2);
+        }
         ApiServer s = new ApiServer(host, port, staticRoot, config).examplesDir(examples);
         s.start();
         System.out.println("MPLab Java module listening on http://" + host + ":" + s.port());
