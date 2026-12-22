@@ -58,7 +58,7 @@ systemctl --no-pager --lines=5 status mplab-java || true
 
 echo
 echo "Health check:"
-curl -fsS http://127.0.0.1:8083/api/health && echo
+curl -fsS http://127.0.0.1:8083/api/languages && echo
 echo
 echo "Done. Next: give Group 2 the address http://127.0.0.1:8083 for language \"java\","
 echo "and run  node tools/integration-test.mjs --api http://<vm>/api  once nginx and the controller are up."
