@@ -10,6 +10,11 @@ const PATTERNS = [
   /\bon line (\d+)/,                 // PHP
 ];
 
+// Paths that belong to a language's own library, not to the student's program:
+// Java, Linux packages, Node, Go (/usr/local/go/src/...) and Haskell (libraries/base/...).
+const LIBRARY_FRAME =
+  /\bjava\.base\/|\/usr\/lib|node:internal|\/usr\/local\/go[\d.]*\/src\/|\blibraries\/[\w-]+\//;
+
 const EXECUTION_LABELS = {
   compile_error: "Compilation or syntax error",
   runtime_error: "Runtime error",
@@ -36,8 +41,8 @@ export function parseDiagnostics(text) {
       if (!m) continue;
       const n = parseInt(m[1], 10);
       if (!Number.isFinite(n) || n <= 0) break;
-      // Skip frames from the language runtime itself (e.g. java.base/...Scanner.java:977).
-      if (/\bjava\.base\/|\/usr\/lib|node:internal/.test(line)) break;
+      // Skip lines inside the language's own library (e.g. java.base/...Scanner.java:977).
+      if (LIBRARY_FRAME.test(line)) break;
       // Only one entry per line number. PHP prints every message twice (stdout + stderr)
       // and Node repeats the line in the header and again in the stack trace.
       if (!seen.has(n)) {

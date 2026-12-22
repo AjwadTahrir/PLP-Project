@@ -68,5 +68,15 @@
     "lang": "php",
     "kind": "runtime",
     "text": "PHP Fatal error:  Uncaught Exception: boom in /code/main.php:2\nStack trace:\n#0 {main}\n  thrown in /code/main.php on line 2\n\nFatal error: Uncaught Exception: boom in /code/main.php:2\nStack trace:\n#0 {main}\n  thrown in /code/main.php on line 2\n"
+  },
+  {
+    "lang": "go",
+    "kind": "syntax",
+    "text": "# command-line-arguments\n./main.go:6:18: syntax error: unexpected newline in argument list; possibly missing comma or )\n"
+  },
+  {
+    "lang": "go",
+    "kind": "runtime",
+    "text": "panic: strings: negative Repeat count\n\ngoroutine 1 [running]:\nstrings.Repeat({0x49b000?, 0x70?}, 0x0?)\n\t/usr/local/go1.27.5/src/strings/strings.go:609 +0x56b\nmain.main()\n\t/code/main.go:9 +0x26\n"
   }
 ]

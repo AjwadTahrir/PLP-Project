@@ -1,13 +1,20 @@
 // Tests that diagnostics.js picks the right line out of real compiler/interpreter output.
 // The fixtures were copied from gcc 16, g++ 16, javac 27, Python 3.14, Node 24, Ruby 4.0 and
-// PHP 8.2 (with paths changed to /code/ to match the sandbox).
-// No Go, Haskell or Prolog yet, we didn't have those toolchains installed.
+// PHP 8.2 (with paths changed to /code/ to match the sandbox), and Go 1.27.
+// Haskell is a typed sample of the GHC format, not captured output. No Prolog yet.
 //
 // Run from the repository root:  node frontend/tests/diagnostics.test.mjs
 import { readFileSync } from "node:fs";
 import { parseDiagnostics } from "../js/diagnostics.js";
 
 const fixtures = JSON.parse(readFileSync(new URL("./fixtures/error-output.json", import.meta.url), "utf8"));
+fixtures.push({
+  lang: "haskell",
+  kind: "sample",
+  text: "main: Prelude.head: empty list\nCallStack (from HasCallStack):\n" +
+    "  error, called at libraries/base/GHC/List.hs:1646:3 in base:GHC.List\n" +
+    "  head, called at main.hs:2:15 in main:Main\n",
+});
 const find = (lang, kind) => fixtures.find((f) => f.lang === lang && f.kind === kind).text;
 
 // [language, which sample, expected entries as "kind@line"]
@@ -26,6 +33,9 @@ const cases = [
   ["ruby", "runtime", ["error@1"]],
   ["php", "syntax", ["error@3"]], // printed twice by PHP -> one entry
   ["php", "runtime", ["error@2"]],
+  ["go", "syntax", ["error@6"]],
+  ["go", "runtime", ["error@9"]], // crashes inside strings.Repeat: strings.go must not be listed
+  ["haskell", "sample", ["error@2"]], // head []: only main.hs, not libraries/base
 ];
 
 let failed = 0;
