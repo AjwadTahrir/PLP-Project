@@ -4,11 +4,9 @@
 |---|---|---|---|---|
 | Exercise list, solving an exercise, my results | Exercises | Group 3 (done) | Groups 4, 5, 6 | `pages/exercises/` |
 | Create exercises, test cases, view submissions, feedback | Lecturer | Group 3 (done) | Groups 4, 5, 6 | `pages/lecturer/` |
-| Run the same problem in several languages | Compare | Group 3 (done) | `/api/execute` only | `pages/compare/` |
+| Compare the ten languages | Compare | Group 9 (done) | its own data | `js/views/compare.js` |
 
-**Groups 4, 5 and 6:** you don't need to build these pages. Please provide the endpoints in `docs/week6/exercise-pages-frontend.md` (exercises, submissions, re-running tests, feedback). Until they exist, the pages run on demo data stored in the browser. If you use different URLs, tell us, or change `ENDPOINTS` at the top of `pages/shared/data.js` in a pull request.
-
-**Group 9:** the Compare page is there; you can add problems in `pages/compare/programs.js`.
+**Groups 4, 5 and 6:** you don't need to build these pages. Please provide the endpoints in `docs/week7/endpoint-review.md` (exercises, submissions, re-running tests, feedback). Until they exist, the pages run on demo data stored in the browser. If you use different URLs, tell us, or change `ENDPOINTS` at the top of `pages/shared/data.js` in a pull request.
 
 The rest of this file is for adding a **new** page.
 
@@ -41,7 +39,8 @@ export default {
 | `js/api.js` | `api.get / post / put / del(path, data)` | Calling your group's endpoints. Always resolves with `{ ok, http, data, error }`, never throws |
 | `js/api.js` | `execute({ language, source_code, stdin })` | Running code (same as the playground) |
 | `js/code-panel.js` | `createCodePanel(host, options)` | Editor + Run + optional Submit button for exercise pages |
-| `js/ui.js` | `pageHeader`, `card`, `table`, `button`, `badge`, `statusBadge`, `field`, `input`, `select`, `textarea`, `toast`, `confirmDialog`, `loading`, `emptyState`, `errorBox`, `formatMs` | Building the page so it matches the rest of MPLab |
+| `js/ui.js` | `pageHeader`, `card`, `table`, `rowButton`, `keepFocus`, `button`, `badge`, `statusBadge`, `field`, `input`, `select`, `textarea`, `toast`, `confirmDialog`, `loading`, `emptyState`, `errorBox`, `formatMs` | Building the page so it matches the rest of MPLab |
+| `js/error-display.js` | `errorSummary(result, languageId)` | Showing a failed run the same way as the other pages |
 | `js/router.js` | `navigate(id, params)` | Going to another page, e.g. `navigate("exercises", { id: 3 })` |
 | `js/dom.js` | `h(tag, attrs, ...children)`, `store` | Creating elements; saving small settings in the browser |
 | `js/languages.js` | `LANGUAGES`, `languageById(id)` | The ten languages, with names and editor modes |
