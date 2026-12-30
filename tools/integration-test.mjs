@@ -65,7 +65,7 @@ for (const [name, ok, note] of endpointRows) {
 }
 log("");
 
-const available = new Map((list || []).map((l) => [l.id, l]));
+const available = new Map((list || []).map((l) => [l.id ?? l.value, l]));
 
 // ---- languages -----------------------------------------------------------------------------------
 for (const lang of LANGUAGES) {
